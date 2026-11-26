@@ -7,21 +7,39 @@
 </head>
 <body>
   <h1>Raindrop ブックマーク同期</h1>
-  <p id="unsupported" class="error" hidden></p>
+  <p id="unsupported" class="error-box" hidden></p>
 
   <section id="connect-view">
-    <input type="password" id="token-input" placeholder="Raindropのトークンを貼り付け" />
-    <button id="connect-btn">接続する</button>
-    <a id="get-token-link" href="https://app.raindrop.io/settings/integrations" target="_blank" class="link">トークンを発行する</a>
+    <div class="group">
+      <h2 class="group-title">トークンで接続</h2>
 
-    <details>
+      <div class="step">
+        <p class="step-head"><span class="step-num">1</span>トークンを発行する</p>
+        <p class="hint">Raindrop の設定画面で「Test token」を発行します。</p>
+        <a id="get-token-link" href="https://app.raindrop.io/settings/integrations" target="_blank" class="link-btn">Raindrop の設定を開く</a>
+      </div>
+
+      <div class="step">
+        <p class="step-head"><span class="step-num">2</span>トークンを貼り付ける</p>
+        <input type="password" id="token-input" placeholder="発行したトークンを貼り付け" />
+      </div>
+
+      <div class="step">
+        <p class="step-head"><span class="step-num">3</span>接続する</p>
+        <button id="connect-btn">接続する</button>
+      </div>
+    </div>
+
+    <details class="group">
       <summary>他の端末の設定を引き継ぐ</summary>
+      <p class="hint">他の端末で書き出した設定コードを貼り付けてください。現行のコードはパスフレーズで暗号化されています。</p>
       <textarea id="import-input" placeholder="設定コードを貼り付け" rows="3"></textarea>
+      <input type="password" id="import-passphrase" placeholder="パスフレーズ（旧形式のコードでは不要）" />
       <button id="import-btn" class="secondary">読み込む</button>
     </details>
 
-    <details>
-      <summary>別の方法で接続する</summary>
+    <details class="group">
+      <summary>別の方法で接続する（OAuth）</summary>
       <code id="redirect-uri"></code>
       <input type="text" id="client-id" placeholder="Client ID" />
       <input type="password" id="client-secret" placeholder="Client Secret" />
@@ -30,31 +48,44 @@
   </section>
 
   <section id="status-view" hidden>
-    <p class="status-line">接続済み <span id="last-sync"></span></p>
-    <p id="error-line" class="error" hidden></p>
+    <div class="group">
+      <p class="status-line">接続済み <span id="last-sync"></span></p>
+      <p id="error-line" class="error" hidden></p>
+      <button id="sync-btn">今すぐ同期</button>
+      <button id="preview-btn" class="secondary">変更内容を確認（実行はしない）</button>
+      <pre id="preview" class="preview" hidden></pre>
+      <button id="force-sync-btn" class="danger" hidden>削除も反映する</button>
+    </div>
 
-    <button id="sync-btn">今すぐ同期</button>
-    <button id="preview-btn" class="secondary">変更内容を確認(実行はしない)</button>
-    <pre id="preview" class="preview" hidden></pre>
-    <button id="force-sync-btn" class="danger" hidden>削除も反映する</button>
-
-    <details>
+    <details class="group">
       <summary>設定</summary>
       <label class="check">
         <input type="checkbox" id="dedupe-checkbox" />
         同じURLは1つにまとめる
       </label>
       <p class="hint">同じURLを複数のフォルダに登録しない人向け。ONだと、同じURLが複数あれば古い1つを残して残りはRaindropのゴミ箱に移します。同じURLを意図して複数登録する場合はOFFにしてください。</p>
+
+      <label class="field-label" for="root-place-select">新しいフォルダ・ブックマークの置き場所</label>
+      <select id="root-place-select"></select>
+      <p class="hint">Raindrop で作ったフォルダや未分類のブックマークは、ここで選んだ場所の直下に作られます。すでに同期済みのものは移動しません。</p>
     </details>
 
-    <details>
-      <summary>その他</summary>
+    <details class="group">
+      <summary>設定コードで引き継ぐ</summary>
+      <p class="warning">設定コードは接続情報そのものです。パスワードと同じように扱ってください。コードはパスフレーズで暗号化されますが、コードとパスフレーズの両方を知っている人は誰でも接続できます。</p>
+      <input type="password" id="export-passphrase" placeholder="パスフレーズ（8文字以上）" />
       <button id="export-btn" class="secondary">設定コードをコピー</button>
-      <button id="backup-btn" class="secondary">同期前のバックアップを保存(HTML)</button>
+    </details>
+
+    <details class="group">
+      <summary>その他</summary>
+      <button id="backup-btn" class="secondary">同期前のバックアップを保存（HTML）</button>
       <button id="log-btn" class="secondary">操作ログをコピー</button>
       <button id="reset-btn" class="secondary">同期が止まったとき</button>
       <button id="open-raindrop-btn" class="secondary">Raindropを開く</button>
-      <button id="disconnect-btn" class="secondary">接続を解除</button>
+      <div class="separated">
+        <button id="disconnect-btn" class="danger-outline">接続を解除</button>
+      </div>
     </details>
   </section>
 

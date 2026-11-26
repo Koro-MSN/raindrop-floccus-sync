@@ -191,7 +191,7 @@ async function doSyncOnce(skipInitialMatch, force, settings, opts = {}) {
     dupes,
     remap: new Map(), // 重複として統合した「Raindrop側の旧uid → ブラウザ側のuid」
     protectedIds: getProtectedRootIds(rawLocalTree),
-    defaultParentId: getDefaultParentId(rawLocalTree),
+    defaultParentId: getDefaultParentId(rawLocalTree, settings.rootFolderId),
     fail(side, uid, label, err) {
       this.failures.push({ side, uid, label, message: String(err?.message || err) });
     },

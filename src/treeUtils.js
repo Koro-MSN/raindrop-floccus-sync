@@ -23,13 +23,24 @@ export function getProtectedRootIds(bookmarkTreeNodes) {
   return ids;
 }
 
-// 親が決まらない新規ブックマーク/フォルダの置き場所(特別フォルダの先頭)。
-export function getDefaultParentId(bookmarkTreeNodes) {
-  for (const trueRoot of bookmarkTreeNodes) {
-    const first = (trueRoot.children || [])[0];
-    if (first) return first.id;
-  }
-  return null;
+// 特殊ルート(ブックマークバー/その他のブックマーク等)の一覧を、実際のツリーから拾って返す。
+// IDや名前はブラウザごとに違うので、ここでもハードコードしない。
+export function listSpecialRoots(bookmarkTreeNodes) {
+  const roots = [];
+  bookmarkTreeNodes.forEach((trueRoot) => {
+    (trueRoot.children || []).forEach((specialRoot) => {
+      roots.push({ id: specialRoot.id, title: specialRoot.title || '' });
+    });
+  });
+  return roots;
+}
+
+// 親が決まらない新規ブックマーク/フォルダの置き場所。
+// preferredId が特殊ルートのいずれかと一致すればそれを使い、無ければ先頭の特殊ルート。
+export function getDefaultParentId(bookmarkTreeNodes, preferredId) {
+  const roots = listSpecialRoots(bookmarkTreeNodes);
+  if (preferredId && roots.some((r) => r.id === preferredId)) return preferredId;
+  return roots.length ? roots[0].id : null;
 }
 
 export function normalizeLocalTree(bookmarkTreeNodes, idMap) {

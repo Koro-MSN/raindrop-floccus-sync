@@ -1,68 +1,183 @@
+/* popup.css — 幅300pxのポップアップ用。
+   間隔は 4 / 8 / 12 / 16 のスケールで統一し、機能ごとに .group の枠で区切る。
+   色の意味: 主要操作=青(#1a73e8) / 副次=グレー / 危険=赤(#c0392b) / 注意=琥珀の枠。 */
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   width: 300px;
+  margin: 0;
+  padding: 12px;
   font-family: system-ui, sans-serif;
-  padding: 14px;
+  font-size: 13px;
+  line-height: 1.5;
   color: #1c1c1c;
+  background: #fff;
 }
+
 h1 {
   font-size: 14px;
   margin: 0 0 12px;
 }
-input, textarea {
+
+/* ---- グループ(機能ごとのまとまり) ---- */
+.group {
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0 0 12px;
+}
+.group > :last-child {
+  margin-bottom: 0;
+}
+.group-title {
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+details.group {
+  padding-bottom: 12px;
+}
+details.group > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+  margin-bottom: 4px;
+}
+
+/* ---- 接続の手順(ステップ) ---- */
+.step {
+  padding: 8px 0;
+  border-top: 1px solid #eee;
+}
+.step:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+.link-btn {
+  display: block;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid #1a73e8;
+  border-radius: 6px;
+  color: #1a73e8;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.link-btn:hover {
+  background: #eef4fd;
+}
+
+/* ---- 入力部品 ---- */
+input,
+textarea,
+select {
   display: block;
   width: 100%;
-  box-sizing: border-box;
-  padding: 7px 8px;
-  margin-bottom: 8px;
+  padding: 8px;
+  margin: 0 0 8px;
   font-size: 13px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
   font-family: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #bdbdbd;
+  border-radius: 6px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 1px;
 }
 code {
   display: block;
   background: #f2f2f2;
-  padding: 6px 8px;
-  border-radius: 4px;
+  padding: 8px;
+  border-radius: 6px;
   font-size: 10px;
   word-break: break-all;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
 }
+.field-label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+/* ---- ボタン ---- */
 button {
+  display: block;
   width: 100%;
-  padding: 9px;
-  margin-top: 6px;
-  border: none;
-  border-radius: 4px;
+  min-height: 40px;
+  padding: 10px 12px;
+  margin: 8px 0 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: #1a73e8;
-  color: white;
+  color: #fff;
   font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
+}
+button:hover {
+  filter: brightness(1.08);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  filter: none;
 }
 button.secondary {
   background: #eee;
   color: #333;
+  font-weight: 400;
 }
 button.danger {
   background: #c0392b;
+  color: #fff;
 }
-.link {
-  display: block;
-  text-align: center;
-  font-size: 12px;
-  color: #1a73e8;
-  margin-top: 10px;
-  text-decoration: none;
+button.danger-outline {
+  background: #fff;
+  color: #c0392b;
+  border-color: #c0392b;
+  font-weight: 400;
 }
-details {
-  margin-top: 14px;
-  font-size: 12px;
+.separated {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
 }
-summary {
-  cursor: pointer;
-  color: #666;
-  margin-bottom: 6px;
+.separated button {
+  margin-top: 0;
 }
+
+/* ---- 状態・メッセージ ---- */
 .status-line {
   font-size: 13px;
   margin: 0 0 4px;
@@ -75,33 +190,55 @@ summary {
 .error {
   color: #c0392b;
   font-size: 12px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+}
+.error-box {
+  color: #c0392b;
+  background: #fdecea;
+  border: 1px solid #c0392b;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 8px;
+  margin: 0 0 12px;
+}
+.warning {
+  background: #fff7e0;
+  border: 1px solid #d9a514;
+  border-radius: 6px;
+  color: #5d4400;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px;
+  margin: 0 0 8px;
+}
+.hint {
+  font-size: 11px;
+  color: #555;
+  line-height: 1.5;
+  margin: 0 0 8px;
 }
 
+/* ---- チェックボックス ---- */
 .check {
   display: flex;
   align-items: center;
   font-size: 13px;
-  margin-top: 8px;
+  margin: 8px 0 4px;
 }
 .check input[type='checkbox'] {
   display: inline-block;
-  width: auto;
-  margin: 0 6px 0 0;
-}
-.hint {
-  font-size: 11px;
-  color: #666;
-  margin: 4px 0 0;
-  line-height: 1.5;
+  width: 16px;
+  height: 16px;
+  margin: 0 8px 0 0;
 }
 
+/* ---- プレビュー(出力領域は枠と背景で区切る) ---- */
 .preview {
   max-height: 220px;
   overflow: auto;
   background: #f6f6f6;
   border: 1px solid #ddd;
-  border-radius: 4px;
+  border-radius: 6px;
   padding: 8px;
   margin: 8px 0 0;
   font-size: 11px;

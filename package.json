@@ -1,0 +1,1 @@
+{"description":"Sync bookmarks between Raindrop.io and Firefox/Chrome","name":"raindrop-floccus-sync","private":true,"scripts":{"test":"node --test tests/*.test.js"},"type":"module","version":"0.3.4"}

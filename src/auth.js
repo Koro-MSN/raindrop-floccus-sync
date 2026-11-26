@@ -97,20 +97,113 @@ export async function getValidAccessToken() {
 
 // ---- 他の端末・プロファイルへの引き継ぎ ----
 // 接続情報をまるごと1つの文字列にまとめ、コピペだけで別の環境に持っていけるようにする。
+// 接続情報はそのままアカウントへの鍵になるため、パスフレーズで暗号化してから文字列にする。
+//
+// 形式: 'rfs2:' + base64(JSON)
+//   JSONの中身は { v: 2, iter, salt, iv, data } で、salt/iv/data はそれぞれ base64。
+//   鍵は PBKDF2(SHA-256, iter回) でパスフレーズから作り、暗号化は AES-GCM(256bit)。
+//   salt と iv は書き出しのたびに乱数で作るので、同じ接続情報でも毎回違うコードになる。
+// 旧形式(base64化しただけの平文)も読み込みだけは受け付ける。ただし呼び出し側で
+// 「旧形式だった」と分かるよう、importSetupCode は { legacy: true } を返す。
 
-export async function exportSetupCode() {
-  const auth = await getAuth();
-  if (!auth) throw new Error('まだ接続されていません');
-  return btoa(encodeURIComponent(JSON.stringify(auth)));
+const SETUP_CODE_PREFIX = 'rfs2:';
+const PBKDF2_ITERATIONS = 210000;
+const MIN_PASSPHRASE_LENGTH = 8;
+
+function assertPassphrase(passphrase) {
+  if (!passphrase) throw new Error('パスフレーズを入力してください');
+  if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
+    throw new Error(`パスフレーズは${MIN_PASSPHRASE_LENGTH}文字以上にしてください`);
+  }
 }
 
-export async function importSetupCode(code) {
+function bytesToBase64(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+
+function base64ToBytes(b64) {
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+async function deriveKey(passphrase, salt, iterations) {
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+export async function exportSetupCode(passphrase) {
+  const auth = await getAuth();
+  if (!auth) throw new Error('まだ接続されていません');
+  assertPassphrase(passphrase);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(passphrase, salt, PBKDF2_ITERATIONS);
+  const plain = new TextEncoder().encode(JSON.stringify(auth));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+  const envelope = {
+    v: 2,
+    iter: PBKDF2_ITERATIONS,
+    salt: bytesToBase64(salt),
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(new Uint8Array(cipher)),
+  };
+  return SETUP_CODE_PREFIX + btoa(JSON.stringify(envelope));
+}
+
+// 戻り値: { legacy: false } = 暗号化された現行形式 / { legacy: true } = 旧形式(平文)。
+export async function importSetupCode(code, passphrase) {
+  const trimmed = (code || '').trim();
+
+  if (trimmed.startsWith(SETUP_CODE_PREFIX)) {
+    assertPassphrase(passphrase);
+    let auth;
+    try {
+      const envelope = JSON.parse(atob(trimmed.slice(SETUP_CODE_PREFIX.length)));
+      const key = await deriveKey(
+        passphrase,
+        base64ToBytes(envelope.salt),
+        envelope.iter || PBKDF2_ITERATIONS
+      );
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
+        key,
+        base64ToBytes(envelope.data)
+      );
+      auth = JSON.parse(new TextDecoder().decode(plain));
+    } catch {
+      throw new Error(
+        '設定コードを読み取れませんでした。パスフレーズが違うか、コピーした内容が壊れている可能性があります'
+      );
+    }
+    if (!auth?.access_token) throw new Error('設定コードの中身が正しくないようです');
+    await saveAuth(auth);
+    return { legacy: false };
+  }
+
+  // 旧形式(暗号化されていない)。読み込んだことは呼び出し側に伝える。
   let auth;
   try {
-    auth = JSON.parse(decodeURIComponent(atob(code.trim())));
+    auth = JSON.parse(decodeURIComponent(atob(trimmed)));
   } catch {
     throw new Error('設定コードを読み取れませんでした。コピーした内容を確認してください');
   }
   if (!auth?.access_token) throw new Error('設定コードの中身が正しくないようです');
   await saveAuth(auth);
+  return { legacy: true };
 }

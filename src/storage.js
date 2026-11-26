@@ -69,7 +69,9 @@ export async function clearAuth() {
 // ---- 設定 ----
 // dedupeByUrl: 「同じURLのブックマークは1つだけ」という前提で、URLを基準に紐付け・重複整理をする。
 //   同じURLを複数のフォルダに意図して登録する使い方の人はOFFにする。
-export const DEFAULT_SETTINGS = { dedupeByUrl: true };
+// rootFolderId: Raindrop側で新規作成されたフォルダ・未分類ブックマークの置き場所
+//   (ブラウザの特殊ルートのID)。null = 従来通り「先頭の特殊ルート」の直下。
+export const DEFAULT_SETTINGS = { dedupeByUrl: true, rootFolderId: null };
 
 export async function getSettings() {
   const { [KEY_SETTINGS]: saved } = await ext.storage.local.get(KEY_SETTINGS);

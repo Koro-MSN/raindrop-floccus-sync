@@ -1,6 +1,7 @@
 import { connectWithToken, connectWithOAuth, exportSetupCode, importSetupCode, getRedirectUri } from '../src/auth.js';
 import { isAuthenticated, clearAuth, getMeta, getSettings, saveSettings, getLocalBackups, getLog } from '../src/storage.js';
 import { toNetscapeHtml } from '../src/backup.js';
+import { listSpecialRoots } from '../src/treeUtils.js';
 import { ext, hasBookmarksApi, BOOKMARKS_UNSUPPORTED_MESSAGE } from '../src/browserApi.js';
 
 const connectView = document.getElementById('connect-view');
@@ -9,6 +10,7 @@ const lastSyncEl = document.getElementById('last-sync');
 const errorLineEl = document.getElementById('error-line');
 const forceSyncBtn = document.getElementById('force-sync-btn');
 const dedupeCheckbox = document.getElementById('dedupe-checkbox');
+const rootPlaceSelect = document.getElementById('root-place-select');
 
 // Android版Firefoxなど、ブックマークAPIが無い環境: 理由を表示し、同期系のボタンを使えなくする。
 if (!hasBookmarksApi()) {
@@ -43,7 +45,36 @@ async function render() {
     errorLineEl.hidden = true;
   }
   forceSyncBtn.hidden = !meta.pendingForce;
-  dedupeCheckbox.checked = (await getSettings()).dedupeByUrl;
+  const settings = await getSettings();
+  dedupeCheckbox.checked = settings.dedupeByUrl;
+  await renderRootPlaceOptions(settings.rootFolderId);
+}
+
+// 「置き場所」の選択肢は、実際のブックマークツリーの特殊ルートから動的に作る
+// (名前もIDもブラウザごとに違うため)。値が空 = 自動(先頭の特殊ルート) = 設定値 null。
+async function renderRootPlaceOptions(currentRootFolderId) {
+  rootPlaceSelect.textContent = '';
+  const auto = document.createElement('option');
+  auto.value = '';
+  auto.textContent = '自動（ブラウザの先頭）';
+  rootPlaceSelect.appendChild(auto);
+
+  let roots = [];
+  if (hasBookmarksApi()) {
+    try {
+      roots = listSpecialRoots(await ext.bookmarks.getTree());
+    } catch {
+      roots = []; // 取れなくてもポップアップ自体は使えるようにする
+    }
+  }
+  for (const root of roots) {
+    const opt = document.createElement('option');
+    opt.value = root.id;
+    opt.textContent = root.title || '（名前なし）';
+    rootPlaceSelect.appendChild(opt);
+  }
+  // 保存済みのIDが今のツリーに無い場合は「自動」の表示にする(実際の同期でも自動に倒れる)。
+  rootPlaceSelect.value = roots.some((r) => r.id === currentRootFolderId) ? currentRootFolderId : '';
 }
 
 function onClick(id, fn) {
@@ -121,7 +152,18 @@ onClick('connect-btn', (e) =>
 );
 
 onClick('import-btn', (e) =>
-  withButton(e.target, () => importSetupCode(document.getElementById('import-input').value))
+  withButton(e.target, async () => {
+    const result = await importSetupCode(
+      document.getElementById('import-input').value,
+      document.getElementById('import-passphrase').value
+    );
+    if (result?.legacy) {
+      alert(
+        '読み込みました。ただし、これは旧形式の設定コード（暗号化されていません）でした。' +
+          'このコードはパスワードと同じように扱ってください。いま接続した端末から書き出し直すと、暗号化されたコードになります。'
+      );
+    }
+  })
 );
 
 onClick('oauth-btn', (e) =>
@@ -134,6 +176,10 @@ onClick('oauth-btn', (e) =>
 );
 
 dedupeCheckbox.addEventListener('change', () => saveSettings({ dedupeByUrl: dedupeCheckbox.checked }));
+
+rootPlaceSelect.addEventListener('change', () =>
+  saveSettings({ rootFolderId: rootPlaceSelect.value || null })
+);
 
 onClick('sync-btn', (e) => withButton(e.target, () => sendToBackground('SYNC_NOW')));
 onClick('force-sync-btn', (e) => {
@@ -151,9 +197,12 @@ onClick('reset-btn', (e) => withButton(e.target, () => sendToBackground('RESET_S
 
 onClick('export-btn', (e) =>
   withButton(e.target, async () => {
-    const code = await exportSetupCode();
+    const code = await exportSetupCode(document.getElementById('export-passphrase').value);
     await navigator.clipboard.writeText(code);
-    alert('コピーしました。別の端末の「他の端末の設定を引き継ぐ」に貼り付けてください');
+    alert(
+      'コピーしました。別の端末の「他の端末の設定を引き継ぐ」に貼り付けて、同じパスフレーズを入力してください。' +
+        'コードとパスフレーズは別々に伝えるのが安全です'
+    );
   })
 );
 
