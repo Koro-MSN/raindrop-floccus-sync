@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Raindrop ブックマーク同期</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <h1>Raindrop ブックマーク同期</h1>
+  <p id="unsupported" class="error" hidden></p>
+
+  <section id="connect-view">
+    <input type="password" id="token-input" placeholder="Raindropのトークンを貼り付け" />
+    <button id="connect-btn">接続する</button>
+    <a id="get-token-link" href="https://app.raindrop.io/settings/integrations" target="_blank" class="link">トークンを発行する</a>
+
+    <details>
+      <summary>他の端末の設定を引き継ぐ</summary>
+      <textarea id="import-input" placeholder="設定コードを貼り付け" rows="3"></textarea>
+      <button id="import-btn" class="secondary">読み込む</button>
+    </details>
+
+    <details>
+      <summary>別の方法で接続する</summary>
+      <code id="redirect-uri"></code>
+      <input type="text" id="client-id" placeholder="Client ID" />
+      <input type="password" id="client-secret" placeholder="Client Secret" />
+      <button id="oauth-btn" class="secondary">OAuthで接続</button>
+    </details>
+  </section>
+
+  <section id="status-view" hidden>
+    <p class="status-line">接続済み <span id="last-sync"></span></p>
+    <p id="error-line" class="error" hidden></p>
+
+    <button id="sync-btn">今すぐ同期</button>
+    <button id="preview-btn" class="secondary">変更内容を確認(実行はしない)</button>
+    <pre id="preview" class="preview" hidden></pre>
+    <button id="force-sync-btn" class="danger" hidden>削除も反映する</button>
+
+    <details>
+      <summary>設定</summary>
+      <label class="check">
+        <input type="checkbox" id="dedupe-checkbox" />
+        同じURLは1つにまとめる
+      </label>
+      <p class="hint">同じURLを複数のフォルダに登録しない人向け。ONだと、同じURLが複数あれば古い1つを残して残りはRaindropのゴミ箱に移します。同じURLを意図して複数登録する場合はOFFにしてください。</p>
+    </details>
+
+    <details>
+      <summary>その他</summary>
+      <button id="export-btn" class="secondary">設定コードをコピー</button>
+      <button id="backup-btn" class="secondary">同期前のバックアップを保存(HTML)</button>
+      <button id="log-btn" class="secondary">操作ログをコピー</button>
+      <button id="reset-btn" class="secondary">同期が止まったとき</button>
+      <button id="open-raindrop-btn" class="secondary">Raindropを開く</button>
+      <button id="disconnect-btn" class="secondary">接続を解除</button>
+    </details>
+  </section>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
